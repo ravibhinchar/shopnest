@@ -18,7 +18,13 @@ const orderSchema = new mongoose.Schema({
     country: { type: String, required: true }
   },
   paymentId: { type: String },
-  status: { type: String, enum: ['Pending', 'Shipped', 'Delivered'], default: 'Pending' },
+  status: { type: String, enum: ['Pending', 'Delivered', 'Cancelled'], default: 'Pending' },
+  paymentStatus: { type: String, enum: ['Pending', 'Paid', 'Failed'], default: 'Paid' },
+  refundStatus: { type: String, enum: ['NotRequested', 'Pending', 'Completed', 'Failed'], default: 'NotRequested' },
+  refundId: { type: String },
+  cancelledAt: { type: Date },
+  refundedAt: { type: Date },
+  cancelReason: { type: String }
 }, { timestamps: true });
 
 module.exports = mongoose.model('Order', orderSchema);

@@ -39,6 +39,7 @@ const AdminOrders = () => {
               <th style={thStyle}>TOTAL</th>
               <th style={thStyle}>DATE</th>
               <th style={thStyle}>STATUS</th>
+              <th style={thStyle}>PAYMENT / REFUND</th>
             </tr>
           </thead>
           <tbody>
@@ -55,9 +56,19 @@ const AdminOrders = () => {
                     style={{ background: '#09090b', color: '#fff', padding: '6px', border: '1px solid #27272a', borderRadius: '4px', outline: 'none' }}
                   >
                     <option value="Pending">Pending</option>
-                    <option value="Shipped">Shipped</option>
                     <option value="Delivered">Delivered</option>
+                    <option value="Cancelled">Cancelled</option>
                   </select>
+                </td>
+                <td style={tdStyle}>
+                  <div style={{ fontSize: '0.85rem' }}>
+                    <span style={{ color: '#3b82f6' }}>{order.paymentStatus || 'Paid'}</span>
+                    {order.status === 'Cancelled' && order.refundStatus && order.refundStatus !== 'NotRequested' && (
+                      <span style={{ display: 'block', marginTop: '4px', color: order.refundStatus === 'Completed' ? '#10b981' : order.refundStatus === 'Failed' ? '#ef4444' : '#f59e0b' }}>
+                        Refund: {order.refundStatus}
+                      </span>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}

@@ -36,7 +36,30 @@ const Profile = () => {
       }
     };
     fetchMyOrders();
-  }, [user, navigate]);
+  }, [user, navigate, logout]);
+
+  const handleCancelOrder = async (orderId) => {
+    if (!window.confirm("Are you sure you want to cancel this order? This action cannot be undone.")) return;
+    try {
+      const res = await fetch(`/api/orders/${orderId}/cancel`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${user.token}` }
+      });
+      if (res.ok) {
+        const updatedOrder = await res.json();
+        setOrders(orders.map(o => o._id === orderId ? updatedOrder : o));
+        alert("Order cancelled successfully");
+      } else {
+        const err = await res.json();
+        alert(err.message || 'Failed to cancel order');
+      }
+    } catch (error) {
+      console.error(error);
+      alert('An error occurred');
+    }
+  };
+
+
 
   const handleLogout = () => {
     logout();
@@ -55,7 +78,7 @@ const Profile = () => {
           <h2 style={{ color: '#fff', fontSize: '2.2rem', marginBottom: '10px' }}>My Profile</h2>
           <p style={{ color: '#a1a1aa', fontSize: '1.2rem', marginBottom: '5px' }}><strong>Name:</strong> {user.name}</p>
           <p style={{ color: '#a1a1aa', fontSize: '1.2rem', marginBottom: '15px' }}><strong>Email:</strong> {user.email}</p>
-          <span style={badgeStyle}>Account Type: {user.role.toUpperCase()}</span>
+          {user.role === 'admin' && <span style={badgeStyle}>Account Type: {user.role.toUpperCase()}</span>}
         </div>
         <button onClick={handleLogout} className="btn" style={{ background: '#ef4444', boxShadow: 'none' }}>Logout</button>
       </div>
@@ -77,14 +100,31 @@ const Profile = () => {
                 <p style={{ color: '#a1a1aa', fontSize: '0.9rem', marginBottom: '5px' }}>Placed On: <span style={{ color: '#fff' }}>{new Date(order.createdAt).toLocaleDateString()}</span></p>
                 <p style={{ color: '#a1a1aa', fontSize: '0.9rem' }}>Total: <strong style={{ color: '#10b981' }}>₹{order.totalAmount.toFixed(2)}</strong></p>
               </div>
-              <div>
-                <span style={{ 
-                  background: order.status === 'Delivered' ? 'rgba(16,185,129,0.1)' : order.status === 'Shipped' ? 'rgba(59,130,246,0.1)' : 'rgba(245,158,11,0.1)', 
-                  color: order.status === 'Delivered' ? '#10b981' : order.status === 'Shipped' ? '#3b82f6' : '#f59e0b',
-                  padding: '8px 16px', borderRadius: '20px', fontWeight: 'bold' 
-                }}>
-                  {order.status}
-                </span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'flex-end' }}>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <span style={{ 
+                    background: order.status === 'Delivered' ? 'rgba(16,185,129,0.1)' : order.status === 'Cancelled' ? 'rgba(239,68,68,0.1)' : 'rgba(245,158,11,0.1)', 
+                    color: order.status === 'Delivered' ? '#10b981' : order.status === 'Cancelled' ? '#ef4444' : '#f59e0b',
+                    padding: '6px 12px', borderRadius: '20px', fontWeight: 'bold', fontSize: '0.85rem'
+                  }}>
+                    {order.status}
+                  </span>
+                  <span style={{ background: 'rgba(59,130,246,0.1)', color: '#3b82f6', padding: '6px 12px', borderRadius: '20px', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                    Payment: {order.paymentStatus || 'Paid'}
+                  </span>
+                </div>
+                
+                {order.status === 'Cancelled' && order.refundStatus && order.refundStatus !== 'NotRequested' && (
+                  <span style={{ color: order.refundStatus === 'Failed' ? '#ef4444' : '#a1a1aa', fontSize: '0.85rem' }}>
+                    Refund Status: <strong style={{ color: order.refundStatus === 'Completed' ? '#10b981' : order.refundStatus === 'Failed' ? '#ef4444' : '#f59e0b' }}>{order.refundStatus}</strong>
+                  </span>
+                )}
+
+                {order.status === 'Pending' && (
+                  <button onClick={() => handleCancelOrder(order._id)} className="btn" style={{ background: 'transparent', border: '1px solid #ef4444', color: '#ef4444', padding: '6px 16px', fontSize: '0.9rem', marginTop: '5px' }}>
+                    Cancel Order
+                  </button>
+                )}
               </div>
             </div>
           ))}

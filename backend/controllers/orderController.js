@@ -1,5 +1,6 @@
 const Order = require('../models/Order');
 const sendEmail = require('../utils/sendEmail');
+const { processRefund } = require('./paymentController');
 
 const addOrderItems = async (req, res) => {
   try {
@@ -12,7 +13,8 @@ const addOrderItems = async (req, res) => {
         items,
         totalAmount,
         address,
-        paymentId
+        paymentId,
+        paymentStatus: 'Paid'
       });
       const createdOrder = await order.save();
 
@@ -59,9 +61,13 @@ const getOrders = async (req, res) => {
 
 const updateOrderStatus = async (req, res) => {
   try {
+    const { status } = req.body;
+    if (status === 'Shipped') {
+      return res.status(400).json({ message: 'Shipped status is no longer supported' });
+    }
     const order = await Order.findById(req.params.id);
     if (order) {
-      order.status = req.body.status || order.status;
+      order.status = status || order.status;
       const updatedOrder = await order.save();
       res.json(updatedOrder);
     } else {
@@ -72,4 +78,53 @@ const updateOrderStatus = async (req, res) => {
   }
 };
 
-module.exports = { addOrderItems, getMyOrders, getOrders, updateOrderStatus };
+const cancelOrder = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id);
+    
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+
+    if (order.userId.toString() !== req.user._id.toString()) {
+      return res.status(401).json({ message: 'Not authorized to cancel this order' });
+    }
+
+    if (order.status !== 'Pending') {
+      return res.status(400).json({ message: 'Only Pending orders can be cancelled' });
+    }
+
+    // Irrevocably cancel the order and set refund status to pending
+    order.status = 'Cancelled';
+    order.cancelledAt = Date.now();
+    order.refundStatus = 'Pending';
+    await order.save();
+
+    // Attempt Refund
+    if (order.paymentId) {
+      try {
+        const refundResponse = await processRefund(order.paymentId, order.totalAmount);
+        if (refundResponse && refundResponse.id) {
+          order.refundStatus = 'Completed';
+          order.refundId = refundResponse.id;
+          order.refundedAt = Date.now();
+        } else {
+          order.refundStatus = 'Failed';
+        }
+      } catch (refundError) {
+        console.error('Razorpay Refund Error:', refundError);
+        order.refundStatus = 'Failed';
+      }
+      await order.save();
+    } else {
+      order.refundStatus = 'Failed';
+      await order.save();
+    }
+
+    res.json(order);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+module.exports = { addOrderItems, getMyOrders, getOrders, updateOrderStatus, cancelOrder };

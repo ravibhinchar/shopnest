@@ -26,17 +26,14 @@ const Checkout = () => {
       const orderData = await orderRes.json();
 
       if (!orderRes.ok) {
-        // Razorpay unconfigured exception handler
-        const fallback = window.confirm("Razorpay keys unconfigured on backend. Use Student Bypass Mode to place test order?");
-        if (fallback) {
-          return bypassPayment();
-        } else {
-          return alert("Payment failed to initialize");
-        }
+        return alert("Payment failed to initialize");
       }
 
+      const keyRes = await fetch('/api/payment/key');
+      const { key } = await keyRes.json();
+
       const options = {
-        key: 'rzp_test_dummykey123', // Student dummy fallback
+        key,
         amount: orderData.amount,
         currency: orderData.currency,
         name: 'ShopNest',
@@ -65,7 +62,7 @@ const Checkout = () => {
 
             if (saveOrderRes.ok) {
               dispatch(clearCart());
-              navigate('/ordersuccess');
+              navigate('/profile');
             } else {
               alert('Order saving failed');
             }
@@ -90,25 +87,6 @@ const Checkout = () => {
     }
   };
 
-  const bypassPayment = async () => {
-    const saveOrderRes = await fetch('/api/orders', {
-      method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${user.token}`
-      },
-      body: JSON.stringify({
-        items: cartItems,
-        totalAmount: totalPrice,
-        address,
-        paymentId: 'bypass_txn_' + Date.now()
-      })
-    });
-    if (saveOrderRes.ok) {
-      dispatch(clearCart());
-      navigate('/ordersuccess');
-    }
-  };
 
   const handleSubmit = (e) => {
     e.preventDefault();

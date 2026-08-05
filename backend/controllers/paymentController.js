@@ -40,4 +40,16 @@ const verifyPayment = async (req, res) => {
   }
 };
 
-module.exports = { createOrder, verifyPayment };
+const processRefund = async (paymentId, amount) => {
+  const instance = new Razorpay({
+    key_id: process.env.RAZORPAY_KEY_ID,
+    key_secret: process.env.RAZORPAY_KEY_SECRET,
+  });
+  return await instance.payments.refund(paymentId, { amount: amount * 100 });
+};
+
+const getKey = (req, res) => {
+  res.status(200).json({ key: process.env.RAZORPAY_KEY_ID });
+};
+
+module.exports = { createOrder, verifyPayment, processRefund, getKey };
