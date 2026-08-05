@@ -13,6 +13,7 @@ const Checkout = () => {
   const [address, setAddress] = useState({
     fullName: '', street: '', city: '', postalCode: '', country: ''
   });
+  const [isSuccess, setIsSuccess] = useState(false);
 
   const totalPrice = cartItems.reduce((acc, item) => acc + item.price * item.qty, 0);
 
@@ -63,10 +64,10 @@ const Checkout = () => {
             if (saveOrderRes.ok) {
               dispatch(clearCart());
               localStorage.removeItem('cartItems');
+              setIsSuccess(true);
               setTimeout(() => {
                 navigate('/profile');
-                window.location.reload(); // Ensure profile page mounts with empty cart
-              }, 500);
+              }, 2000);
             } else {
               alert('Order saving failed');
             }
@@ -101,6 +102,16 @@ const Checkout = () => {
     }
     handlePayment();
   };
+
+  if (isSuccess) {
+    return (
+      <div className="checkout-container" style={{ textAlign: 'center', padding: '50px', background: '#18181b', borderRadius: '12px', marginTop: '40px', color: '#fff' }}>
+        <h2 style={{ color: '#10b981', fontSize: '2rem', marginBottom: '20px' }}>Payment Successful!</h2>
+        <p style={{ color: '#a1a1aa', fontSize: '1.2rem', marginBottom: '10px' }}>Your order has been placed successfully.</p>
+        <p style={{ color: '#a1a1aa' }}>Redirecting to your profile...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="checkout-container">
