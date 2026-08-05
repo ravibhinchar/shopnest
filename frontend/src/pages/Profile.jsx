@@ -8,6 +8,10 @@ const Profile = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const [cancelModalOrder, setCancelModalOrder] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [customReason, setCustomReason] = useState('');
+
   useEffect(() => {
     if (!user) {
       navigate('/login');
@@ -22,7 +26,6 @@ const Profile = () => {
         if (res.ok) {
           setOrders(Array.isArray(data) ? data : []);
         } else {
-          // Token obsolete or 401: clear and bounce
           if (res.status === 401) {
              logout();
              navigate('/login');
@@ -38,16 +41,23 @@ const Profile = () => {
     fetchMyOrders();
   }, [user, navigate, logout]);
 
-  const handleCancelOrder = async (orderId) => {
-    if (!window.confirm("Are you sure you want to cancel this order? This action cannot be undone.")) return;
+  const handleCancelSubmit = async () => {
+    if (!cancelReason) return alert("Please select a reason");
+    const finalReason = cancelReason === 'Other' ? customReason : cancelReason;
+    if (cancelReason === 'Other' && !finalReason) return alert("Please enter a custom reason");
+
     try {
-      const res = await fetch(`/api/orders/${orderId}/cancel`, {
+      const res = await fetch(`/api/orders/${cancelModalOrder._id}/cancel`, {
         method: 'PUT',
-        headers: { Authorization: `Bearer ${user.token}` }
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
+        body: JSON.stringify({ cancelReason: finalReason })
       });
       if (res.ok) {
         const updatedOrder = await res.json();
-        setOrders(orders.map(o => o._id === orderId ? updatedOrder : o));
+        setOrders(orders.map(o => o._id === cancelModalOrder._id ? updatedOrder : o));
+        setCancelModalOrder(null);
+        setCancelReason('');
+        setCustomReason('');
         alert("Order cancelled successfully");
       } else {
         const err = await res.json();
@@ -59,8 +69,6 @@ const Profile = () => {
     }
   };
 
-
-
   const handleLogout = () => {
     logout();
     navigate('/login');
@@ -68,6 +76,8 @@ const Profile = () => {
 
   const containerStyle = { maxWidth: '1000px', margin: '40px auto', padding: '30px', background: '#18181b', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', color: '#fafafa' };
   const badgeStyle = { background: 'rgba(249,115,22,0.1)', color: '#f97316', padding: '6px 12px', borderRadius: '8px', fontSize: '0.9rem', fontWeight: 'bold', display: 'inline-block' };
+  const modalOverlayStyle = { position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 };
+  const modalStyle = { background: '#18181b', padding: '30px', borderRadius: '12px', border: '1px solid #3f3f46', width: '90%', maxWidth: '500px', color: '#fff' };
 
   if (!user) return null;
 
@@ -114,14 +124,20 @@ const Profile = () => {
                   </span>
                 </div>
                 
-                {order.status === 'Cancelled' && order.refundStatus && order.refundStatus !== 'NotRequested' && (
-                  <span style={{ color: order.refundStatus === 'Failed' ? '#ef4444' : '#a1a1aa', fontSize: '0.85rem' }}>
-                    Refund Status: <strong style={{ color: order.refundStatus === 'Completed' ? '#10b981' : order.refundStatus === 'Failed' ? '#ef4444' : '#f59e0b' }}>{order.refundStatus}</strong>
-                  </span>
+                {order.status === 'Cancelled' && (
+                  <div style={{ marginTop: '8px', textAlign: 'right', fontSize: '0.85rem' }}>
+                    {order.refundStatus && order.refundStatus !== 'NotRequested' && (
+                      <span style={{ display: 'block', marginBottom: '4px', color: order.refundStatus === 'Failed' ? '#ef4444' : '#a1a1aa' }}>
+                        Refund Status: <strong style={{ color: order.refundStatus === 'Completed' ? '#10b981' : order.refundStatus === 'Failed' ? '#ef4444' : '#f59e0b' }}>{order.refundStatus}</strong>
+                      </span>
+                    )}
+                    <p style={{ color: '#a1a1aa', margin: '2px 0' }}>Cancelled By: <span style={{ color: '#ef4444' }}>{order.cancelledBy || 'User'}</span></p>
+                    <p style={{ color: '#a1a1aa', margin: '2px 0' }}>Reason: <span style={{ color: '#fff' }}>{order.cancelReason || 'N/A'}</span></p>
+                  </div>
                 )}
 
                 {order.status === 'Pending' && (
-                  <button onClick={() => handleCancelOrder(order._id)} className="btn" style={{ background: 'transparent', border: '1px solid #ef4444', color: '#ef4444', padding: '6px 16px', fontSize: '0.9rem', marginTop: '5px' }}>
+                  <button onClick={() => setCancelModalOrder(order)} className="btn" style={{ background: 'transparent', border: '1px solid #ef4444', color: '#ef4444', padding: '6px 16px', fontSize: '0.9rem', marginTop: '5px' }}>
                     Cancel Order
                   </button>
                 )}
@@ -130,6 +146,45 @@ const Profile = () => {
           ))}
         </div>
       )}
+
+      {cancelModalOrder && (
+        <div style={modalOverlayStyle}>
+          <div style={modalStyle}>
+            <h3>Cancel Order</h3>
+            <p style={{ color: '#a1a1aa', marginBottom: '15px' }}>Why are you cancelling this order?</p>
+            
+            {['Ordered by mistake', 'Found a better price', 'Delivery is taking too long', 'Changed my mind', 'Other'].map(reason => (
+              <label key={reason} style={{ display: 'block', marginBottom: '10px', cursor: 'pointer' }}>
+                <input 
+                  type="radio" 
+                  name="userCancelReason" 
+                  value={reason}
+                  checked={cancelReason === reason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  style={{ marginRight: '10px' }}
+                />
+                {reason}
+              </label>
+            ))}
+            
+            {cancelReason === 'Other' && (
+              <input 
+                type="text" 
+                placeholder="Type your reason..." 
+                value={customReason}
+                onChange={(e) => setCustomReason(e.target.value)}
+                style={{ width: '100%', padding: '10px', marginTop: '10px', background: '#27272a', border: '1px solid #3f3f46', color: '#fff', borderRadius: '4px' }}
+              />
+            )}
+
+            <div style={{ display: 'flex', gap: '10px', marginTop: '20px', justifyContent: 'flex-end' }}>
+              <button onClick={() => setCancelModalOrder(null)} className="btn" style={{ background: '#3f3f46' }}>Close</button>
+              <button onClick={handleCancelSubmit} className="btn" style={{ background: '#ef4444' }}>Confirm Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };

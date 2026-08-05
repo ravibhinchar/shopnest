@@ -24,7 +24,8 @@ const orderSchema = new mongoose.Schema({
   refundId: { type: String },
   cancelledAt: { type: Date },
   refundedAt: { type: Date },
-  cancelReason: { type: String }
+  cancelReason: { type: String },
+  cancelledBy: { type: String, enum: ['User', 'Admin'] }
 }, { timestamps: true });
 
 module.exports = mongoose.model('Order', orderSchema);
