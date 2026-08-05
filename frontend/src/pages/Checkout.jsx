@@ -41,38 +41,45 @@ const Checkout = () => {
         description: 'Test Transaction',
         order_id: orderData.id,
         handler: async function (response) {
-          const verifyRes = await fetch('/api/payment/verify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(response)
-          });
-          if (verifyRes.ok) {
-            const saveOrderRes = await fetch('/api/orders', {
+          try {
+            const verifyRes = await fetch('/api/payment/verify', {
               method: 'POST',
-              headers: { 
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${user.token}`
-              },
-              body: JSON.stringify({
-                items: cartItems,
-                totalAmount: totalPrice,
-                address,
-                paymentId: response.razorpay_payment_id
-              })
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(response)
             });
+            if (verifyRes.ok) {
+              const saveOrderRes = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${user.token}`
+                },
+                body: JSON.stringify({
+                  items: cartItems,
+                  totalAmount: totalPrice,
+                  address,
+                  paymentId: response.razorpay_payment_id
+                })
+              });
 
-            if (saveOrderRes.ok) {
-              dispatch(clearCart());
-              localStorage.removeItem('cartItems');
-              setIsSuccess(true);
-              setTimeout(() => {
-                navigate('/profile');
-              }, 2000);
+              if (saveOrderRes.ok) {
+                dispatch(clearCart());
+                localStorage.removeItem('cartItems');
+                setIsSuccess(true);
+                setTimeout(() => {
+                  navigate('/profile');
+                }, 2000);
+              } else {
+                const errData = await saveOrderRes.json();
+                alert(`Order saving failed: ${errData.message || 'Unknown server error'}`);
+              }
             } else {
-              alert('Order saving failed');
+              const errData = await verifyRes.json();
+              alert(`Payment verification failed: ${errData.message || 'Invalid Signature'}`);
             }
-          } else {
-            alert('Payment verification failed');
+          } catch (handlerErr) {
+            console.error("Handler Error:", handlerErr);
+            alert("A network error occurred while finalizing your payment. Please contact support.");
           }
         },
         prefill: {
