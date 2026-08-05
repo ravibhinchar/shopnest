@@ -183,6 +183,12 @@ const AdminOrders = () => {
               <p><strong>Customer:</strong> {detailsModalOrder.userId?.name} ({detailsModalOrder.address?.email || 'No email'})</p>
               <p><strong>Status:</strong> <span style={{ color: '#fff' }}>{detailsModalOrder.status}</span></p>
               <p><strong>Total Amount:</strong> ₹{detailsModalOrder.totalAmount?.toFixed(2)}</p>
+              <p style={{ marginTop: '5px' }}><strong>Items:</strong></p>
+              <ul style={{ paddingLeft: '20px', margin: 0 }}>
+                {detailsModalOrder.items?.map((item, idx) => (
+                  <li key={idx}>{item.productId?.name || 'Unknown Product'} (x{item.qty})</li>
+                ))}
+              </ul>
               
               <hr style={{ borderColor: '#27272a', margin: '10px 0' }} />
               

@@ -62,7 +62,7 @@ const Checkout = () => {
 
             if (saveOrderRes.ok) {
               dispatch(clearCart());
-              navigate('/profile');
+              window.location.href = '/profile';
             } else {
               alert('Order saving failed');
             }

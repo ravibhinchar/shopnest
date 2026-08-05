@@ -109,6 +109,14 @@ const Profile = () => {
                 <p style={{ color: '#a1a1aa', fontSize: '0.9rem', marginBottom: '5px' }}>Order ID: <span style={{ color: '#fff' }}>{order._id}</span></p>
                 <p style={{ color: '#a1a1aa', fontSize: '0.9rem', marginBottom: '5px' }}>Placed On: <span style={{ color: '#fff' }}>{new Date(order.createdAt).toLocaleDateString()}</span></p>
                 <p style={{ color: '#a1a1aa', fontSize: '0.9rem' }}>Total: <strong style={{ color: '#10b981' }}>₹{order.totalAmount.toFixed(2)}</strong></p>
+                <div style={{ marginTop: '10px' }}>
+                  <p style={{ color: '#a1a1aa', fontSize: '0.9rem', marginBottom: '4px' }}>Items:</p>
+                  <ul style={{ paddingLeft: '15px', margin: 0, color: '#fff', fontSize: '0.85rem' }}>
+                    {order.items?.map((item, idx) => (
+                      <li key={idx}>{item.productId?.name || 'Unknown Product'} (x{item.qty})</li>
+                    ))}
+                  </ul>
+                </div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'flex-end' }}>
                 <div style={{ display: 'flex', gap: '10px' }}>
