@@ -62,7 +62,11 @@ const Checkout = () => {
 
             if (saveOrderRes.ok) {
               dispatch(clearCart());
-              window.location.href = '/profile';
+              localStorage.removeItem('cartItems');
+              setTimeout(() => {
+                navigate('/profile');
+                window.location.reload(); // Ensure profile page mounts with empty cart
+              }, 500);
             } else {
               alert('Order saving failed');
             }

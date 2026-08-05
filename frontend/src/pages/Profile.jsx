@@ -99,7 +99,7 @@ const Profile = () => {
       ) : orders.length === 0 ? (
         <div style={{ background: '#09090b', padding: '30px', borderRadius: '8px', textAlign: 'center', border: '1px solid #27272a' }}>
           <p style={{ color: '#a1a1aa', marginBottom: '15px' }}>You haven't placed any orders yet.</p>
-          <Link to="/shop" className="btn">Start Shopping</Link>
+          {user.role !== 'admin' && <Link to="/shop" className="btn">Start Shopping</Link>}
         </div>
       ) : (
         <div style={{ display: 'grid', gap: '20px' }}>

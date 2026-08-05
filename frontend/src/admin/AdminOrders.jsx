@@ -114,17 +114,17 @@ const AdminOrders = () => {
                 </td>
                 <td style={tdStyle}>
                   <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                    <button onClick={() => setDetailsModalOrder(order)} className="btn" style={{ padding: '6px 12px', fontSize: '0.8rem', background: '#3f3f46' }}>View</button>
+                    <button onClick={() => setDetailsModalOrder(order)} className="btn" style={{ padding: '6px 12px', fontSize: '0.8rem', background: '#3f3f46', boxShadow: 'none', border: 'none' }}>View</button>
                     
                     {order.status === 'Pending' && (
                       <>
-                        <button onClick={() => handleDeliver(order._id)} className="btn" style={{ padding: '6px 12px', fontSize: '0.8rem', background: '#10b981' }}>Deliver</button>
-                        <button onClick={() => setCancelModalOrder(order)} className="btn" style={{ padding: '6px 12px', fontSize: '0.8rem', background: 'transparent', border: '1px solid #ef4444', color: '#ef4444' }}>Cancel</button>
+                        <button onClick={() => handleDeliver(order._id)} className="btn" style={{ padding: '6px 12px', fontSize: '0.8rem', background: '#10b981', boxShadow: 'none', border: 'none' }}>Deliver</button>
+                        <button onClick={() => setCancelModalOrder(order)} className="btn" style={{ padding: '6px 12px', fontSize: '0.8rem', background: 'transparent', border: '1px solid #ef4444', color: '#ef4444', boxShadow: 'none' }}>Cancel</button>
                       </>
                     )}
                     
                     {order.status === 'Cancelled' && order.refundStatus === 'Failed' && (
-                      <button onClick={() => handleRetryRefund(order._id)} className="btn" style={{ padding: '6px 12px', fontSize: '0.8rem', background: '#eab308', color: '#fff' }}>Retry Refund</button>
+                      <button onClick={() => handleRetryRefund(order._id)} className="btn" style={{ padding: '6px 12px', fontSize: '0.8rem', background: '#eab308', color: '#fff', boxShadow: 'none', border: 'none' }}>Retry Refund</button>
                     )}
                   </div>
                 </td>
