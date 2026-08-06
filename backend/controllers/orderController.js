@@ -28,11 +28,15 @@ const addOrderItems = async (req, res) => {
         <p>Thank you for shopping with ShopNest!</p>
       `;
 
-      await sendEmail({
-        email: req.user.email,
-        subject: 'ShopNest - Order Confirmation',
-        message
-      });
+      try {
+        await sendEmail({
+          email: req.user.email,
+          subject: 'ShopNest - Order Confirmation',
+          message
+        });
+      } catch (emailError) {
+        console.error('Email sending failed, but order was saved:', emailError);
+      }
 
       res.status(201).json(createdOrder);
     }
